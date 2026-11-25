@@ -1476,7 +1476,7 @@ LRESULT CALLBACK WIN_WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                 SDL_SendMouseMotion(WIN_GetEventTimestamp(), window, SDL_GLOBAL_MOUSE_ID, false, (float)GET_X_LPARAM(lParam), (float)GET_Y_LPARAM(lParam));
             }
         }
-
+        returnCode = 0; // SDL has handled client-area motion.
     } break;
 
     case WM_LBUTTONUP:
@@ -2083,7 +2083,13 @@ LRESULT CALLBACK WIN_WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 
         hittest = LOWORD(lParam);
         if (hittest == HTCLIENT) {
-            SetCursor(SDL_cursor);
+#if !defined(SDL_PLATFORM_XBOXONE) && !defined(SDL_PLATFORM_XBOXSERIES)
+            // Avoid resubmitting an unchanged visible cursor on every mouse move.
+            if (HIWORD(lParam) != WM_MOUSEMOVE || !SDL_cursor || GetCursor() != SDL_cursor)
+#endif
+            {
+                SetCursor(SDL_cursor);
+            }
             returnCode = TRUE;
         } else if (!g_WindowFrameUsableWhileCursorHidden && !SDL_cursor) {
             SetCursor(NULL);
